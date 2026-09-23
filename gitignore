@@ -1,0 +1,9 @@
+# Ignore all
+/*
+/*/
+
+# Revert ignore some stuffs
+!/Assets
+!/Packages
+!/ProjectSettings
+!/.gitignore
