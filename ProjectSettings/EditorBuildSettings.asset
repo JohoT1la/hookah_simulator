@@ -6,6 +6,12 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/MainMenu.unity
+    guid: b7c1e4a29d3f4e5c8a6b0d2f1c9e7a34
+  - enabled: 1
+    path: Assets/Scenes/Kalumbas.unity
+    guid: c170841e0bc40fc458023e903e310cf8
+  - enabled: 1
     path: Assets/Scenes/SampleScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
   m_configObjects:
