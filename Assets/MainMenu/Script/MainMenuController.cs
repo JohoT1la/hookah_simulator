@@ -48,6 +48,7 @@ public sealed class MainMenuController : MonoBehaviour
 
     private readonly RectTransform[] _settingsPanels = new RectTransform[3];
     private readonly MenuButtonView[] _settingsTabs = new MenuButtonView[3];
+    private readonly List<Action> _settingsSync = new List<Action>();
 
     private RectTransform _exitModal;
     private RectTransform _loading;
@@ -71,32 +72,35 @@ public sealed class MainMenuController : MonoBehaviour
 
         MenuSession.Refresh();
 
-        GameObject prefab = Resources.Load<GameObject>(CanvasPrefabResource);
-        bool fromPrefab = prefab != null;
-        if (fromPrefab)
+        _canvas = FindSceneCanvas();
+        if (_canvas == null)
         {
-            GameObject instance = Instantiate(prefab, transform, false);
-            instance.name = "MenuCanvas";
-            _canvas = instance.GetComponent<Canvas>();
-            BindRefs();
-        }
-        else
-        {
-            BuildCanvas(transform);
+            Debug.LogError("[MainMenu] В сцене нет префаба MainMenu с объектом MenuCanvas — интерфейс не привязан.");
+            return;
         }
 
+        BindRefs();
         WireActions();
-
-        if (fromPrefab)
-        {
-            // Строки настроек пересобираются кодом: в префабе они лишь заготовка вёрстки.
-            RebuildSettings();
-        }
+        BindSettings();
 
         _ready = true;
         ShowScreen(MenuScreen.Main, true);
         ApplyLounge(_lounge);
         RefreshSaveState();
+    }
+
+    /// <summary>Ищет Canvas префаба меню, размещённого в сцене (MainMenu/MenuCanvas).</summary>
+    private static Canvas FindSceneCanvas()
+    {
+        foreach (Canvas canvas in FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (canvas.name == "MenuCanvas" && canvas.transform.parent != null && canvas.transform.parent.name == "MainMenu")
+            {
+                return canvas;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -188,7 +192,7 @@ public sealed class MainMenuController : MonoBehaviour
                 break;
             case MenuActionId.ResetSettings:
                 MenuSettings.ResetToDefaults();
-                RebuildSettings();
+                RefreshSettingsValues();
                 break;
             case MenuActionId.StartShift:
                 StartShift();
@@ -851,8 +855,6 @@ public sealed class MainMenuController : MonoBehaviour
         doneRect.pivot = new Vector2(1f, 1f);
         doneRect.anchoredPosition = new Vector2(-56f, -700f);
         doneRect.sizeDelta = new Vector2(240f, 58f);
-
-        RebuildSettings();
     }
 
     private void ShowSettingsTab(int index)
@@ -868,17 +870,10 @@ public sealed class MainMenuController : MonoBehaviour
         }
     }
 
-    private void RebuildSettings()
+    /// <summary>Привязывает существующие элементы экрана настроек префаба к MenuSettings.</summary>
+    private void BindSettings()
     {
-        for (int i = 0; i < _settingsPanels.Length; i++)
-        {
-            RectTransform content = _settingsPanels[i];
-            for (int child = content.childCount - 1; child >= 0; child--)
-            {
-                Destroy(content.GetChild(child).gameObject);
-            }
-        }
-
+        _settingsSync.Clear();
         MenuSettingsData data = MenuSettings.Data;
 
         // Экран.
@@ -890,25 +885,25 @@ public sealed class MainMenuController : MonoBehaviour
             resolutionLabels[i] = MenuSettings.ResolutionLabel(sizes[i]);
         }
 
-        AddCyclerRow(screen, 0f, "Разрешение", resolutionLabels, data.resolutionIndex, index =>
+        BindCycler(screen, "Разрешение", resolutionLabels, () => data.resolutionIndex, index =>
         {
             data.resolutionIndex = index;
             MenuSettings.ApplyDisplay();
             MenuSettings.Save();
         });
-        AddToggleRow(screen, 104f, "Полный экран", data.fullscreen, value =>
+        BindToggle(screen, "Полный экран", () => data.fullscreen, value =>
         {
             data.fullscreen = value;
             MenuSettings.ApplyDisplay();
             MenuSettings.Save();
         });
-        AddToggleRow(screen, 178f, "Вертикальная синхронизация", data.vSync, value =>
+        BindToggle(screen, "Вертикальная синхронизация", () => data.vSync, value =>
         {
             data.vSync = value;
             MenuSettings.ApplyGraphics();
             MenuSettings.Save();
         });
-        AddCyclerRow(screen, 252f, "Лимит FPS", MenuSettings.FpsLabels, data.fpsIndex, index =>
+        BindCycler(screen, "Лимит FPS", MenuSettings.FpsLabels, () => data.fpsIndex, index =>
         {
             data.fpsIndex = index;
             MenuSettings.ApplyGraphics();
@@ -918,55 +913,172 @@ public sealed class MainMenuController : MonoBehaviour
         // Графика.
         RectTransform graphics = _settingsPanels[1];
         string[] qualityNames = QualitySettings.names.Length > 0 ? QualitySettings.names : new[] { "По умолчанию" };
-        AddCyclerRow(graphics, 0f, "Качество", qualityNames, data.quality, index =>
+        BindCycler(graphics, "Качество", qualityNames, () => data.quality, index =>
         {
             data.quality = index;
             MenuSettings.ApplyGraphics();
             MenuSettings.Save();
         });
-        AddToggleRow(graphics, 104f, "Тени", data.shadows, value =>
+        BindToggle(graphics, "Тени", () => data.shadows, value =>
         {
             data.shadows = value;
             MenuSettings.ApplyGraphics();
             MenuSettings.Save();
         });
-        AddCyclerRow(graphics, 178f, "Сглаживание", MenuSettings.MsaaLabels, data.msaaIndex, index =>
+        BindCycler(graphics, "Сглаживание", MenuSettings.MsaaLabels, () => data.msaaIndex, index =>
         {
             data.msaaIndex = index;
             MenuSettings.ApplyGraphics();
             MenuSettings.Save();
         });
-        AddSliderRow(graphics, 252f, "Масштаб рендера", data.renderScale, 0.5f, 2f, value =>
+        BindSlider(graphics, "Масштаб рендера", 0.5f, 2f, 100f, () => data.renderScale, value =>
         {
             data.renderScale = value;
             MenuSettings.ApplyGraphics();
             MenuSettings.Save();
-        }, 100f);
-        MenuUI.CreateLabel("Note", graphics, "Масштаб рендера ниже 100% ускоряет картинку и делает её мягче; выше — резче и тяжелее.",
-            17f, MenuUI.Dim, new Vector2(0f, -404f), new Vector2(900f, 50f));
+        });
 
         // Звук.
         RectTransform audio = _settingsPanels[2];
-        AddSliderRow(audio, 0f, "Общая громкость", data.masterVolume, 0f, 1f, value =>
+        BindSlider(audio, "Общая громкость", 0f, 1f, 100f, () => data.masterVolume, value =>
         {
             data.masterVolume = value;
             MenuSettings.ApplyAudio();
             MenuSettings.Save();
-        }, 100f);
-        AddSliderRow(audio, 96f, "Музыка", data.musicVolume, 0f, 1f, value =>
+        });
+        BindSlider(audio, "Музыка", 0f, 1f, 100f, () => data.musicVolume, value =>
         {
             data.musicVolume = value;
             MenuSettings.Save();
-        }, 100f);
-        AddSliderRow(audio, 192f, "Эффекты", data.effectsVolume, 0f, 1f, value =>
+        });
+        BindSlider(audio, "Эффекты", 0f, 1f, 100f, () => data.effectsVolume, value =>
         {
             data.effectsVolume = value;
             MenuSettings.Save();
-        }, 100f);
-        MenuUI.CreateLabel("Note", audio, "Музыка и эффекты запомнятся для игры: в проекте пока нет звуковых файлов, поэтому сейчас слышна только общая громкость.",
-            17f, MenuUI.Dim, new Vector2(0f, -320f), new Vector2(900f, 60f));
+        });
 
+        RefreshSettingsValues();
         ShowSettingsTab(0);
+    }
+
+    private void BindCycler(RectTransform panel, string title, string[] options, Func<int> get, Action<int> set)
+    {
+        if (panel == null)
+        {
+            return;
+        }
+
+        Transform row = panel.Find("Cycler" + title);
+        if (row == null)
+        {
+            return;
+        }
+
+        TextMeshProUGUI value = FindChild<TextMeshProUGUI>(row, "Value");
+        Action refresh = () =>
+        {
+            if (value != null && options.Length > 0)
+            {
+                value.text = options[Mathf.Clamp(get(), 0, options.Length - 1)];
+            }
+        };
+
+        BindStep(row, "Prev", -1, options.Length, get, set, refresh);
+        BindStep(row, "Next", 1, options.Length, get, set, refresh);
+        refresh();
+        _settingsSync.Add(refresh);
+    }
+
+    private static void BindStep(Transform row, string childName, int step, int count, Func<int> get, Action<int> set, Action refresh)
+    {
+        Button button = FindChild<Button>(row, childName);
+        if (button == null)
+        {
+            return;
+        }
+
+        button.onClick.AddListener(() =>
+        {
+            if (count <= 0)
+            {
+                return;
+            }
+
+            set(((get() + step) % count + count) % count);
+            refresh();
+        });
+    }
+
+    private void BindToggle(RectTransform panel, string title, Func<bool> get, Action<bool> set)
+    {
+        if (panel == null)
+        {
+            return;
+        }
+
+        Toggle toggle = FindChild<Toggle>(panel, "Toggle" + title);
+        if (toggle == null)
+        {
+            return;
+        }
+
+        toggle.SetIsOnWithoutNotify(get());
+        toggle.onValueChanged.AddListener(value => set(value));
+        _settingsSync.Add(() => toggle.SetIsOnWithoutNotify(get()));
+    }
+
+    private void BindSlider(RectTransform panel, string title, float min, float max, float scale, Func<float> get, Action<float> set)
+    {
+        if (panel == null)
+        {
+            return;
+        }
+
+        Slider slider = FindChild<Slider>(panel, "Slider" + title);
+        if (slider == null)
+        {
+            return;
+        }
+
+        TextMeshProUGUI value = FindChild<TextMeshProUGUI>(panel, "Value" + title);
+        slider.minValue = min;
+        slider.maxValue = max;
+        slider.wholeNumbers = false;
+
+        Action refresh = () =>
+        {
+            float current = get();
+            slider.SetValueWithoutNotify(current);
+            if (value != null)
+            {
+                value.text = Mathf.RoundToInt(current * scale) + "%";
+            }
+        };
+
+        slider.onValueChanged.AddListener(current =>
+        {
+            set(current);
+            if (value != null)
+            {
+                value.text = Mathf.RoundToInt(current * scale) + "%";
+            }
+        });
+        refresh();
+        _settingsSync.Add(refresh);
+    }
+
+    private static T FindChild<T>(Transform parent, string childName) where T : Component
+    {
+        Transform child = parent.Find(childName);
+        return child != null ? child.GetComponent<T>() : null;
+    }
+
+    private void RefreshSettingsValues()
+    {
+        foreach (Action refresh in _settingsSync)
+        {
+            refresh();
+        }
     }
 
     private void AddCyclerRow(RectTransform parent, float y, string title, string[] options, int index, Action<int> changed)
