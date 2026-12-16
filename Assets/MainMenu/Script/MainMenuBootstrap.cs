@@ -33,7 +33,7 @@ public sealed class MainMenuBootstrap : MonoBehaviour
 
         GameObject menuObject = new GameObject("MainMenu");
         MainMenuController controller = menuObject.AddComponent<MainMenuController>();
-        controller.Initialize(null, null);
+        controller.Initialize();
     }
 
     private static void EnsureEventSystem()
