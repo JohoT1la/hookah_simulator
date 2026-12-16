@@ -1,16 +1,25 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Точка входа сцены MainMenu: создаёт фон, превью мастера и интерфейс.
-/// В самой сцене достаточно одного объекта с этим компонентом.
+/// Точка входа сцены MainMenu: применяет настройки, гарантирует EventSystem
+/// и запускает контроллер интерфейса. Сцену и камеру не создаёт — они уже есть.
+/// Запускается сама при открытии сцены MainMenu, даже если объекта в сцене нет.
 /// </summary>
 [DefaultExecutionOrder(-100)]
 public sealed class MainMenuBootstrap : MonoBehaviour
 {
-    [Tooltip("Показывать мастера на подиуме на экране создания персонажа.")]
-    [SerializeField] private bool showCharacterPreview = true;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void AutoStart()
+    {
+        if (SceneManager.GetActiveScene().name != "MainMenu" || FindFirstObjectByType<MainMenuBootstrap>() != null)
+        {
+            return;
+        }
+
+        new GameObject("MainMenuBootstrap").AddComponent<MainMenuBootstrap>();
+    }
 
     private void Start()
     {
@@ -20,28 +29,11 @@ public sealed class MainMenuBootstrap : MonoBehaviour
         MenuSettings.Load();
         MenuSettings.ApplyAll();
 
-        RenderSettings.ambientMode = AmbientMode.Flat;
-        RenderSettings.ambientLight = new Color(0.24f, 0.23f, 0.22f);
-
         EnsureEventSystem();
-
-        int loungeIndex = Mathf.Max(0, System.Array.FindIndex(MenuCatalog.Lounges, l => l.Id == MenuSession.Lounge.Id));
-        GameObject backdropObject = new GameObject("LoungeBackground");
-        MenuBackdrop backdrop = backdropObject.AddComponent<MenuBackdrop>();
-        backdrop.Build(MenuCatalog.Lounges[loungeIndex].Palette);
-
-        MenuCharacterPreview preview = null;
-        if (showCharacterPreview)
-        {
-            GameObject previewObject = new GameObject("CharacterPreview");
-            previewObject.transform.SetParent(backdropObject.transform, false);
-            preview = previewObject.AddComponent<MenuCharacterPreview>();
-            preview.Build();
-        }
 
         GameObject menuObject = new GameObject("MainMenu");
         MainMenuController controller = menuObject.AddComponent<MainMenuController>();
-        controller.Initialize(backdrop, preview);
+        controller.Initialize(null, null);
     }
 
     private static void EnsureEventSystem()

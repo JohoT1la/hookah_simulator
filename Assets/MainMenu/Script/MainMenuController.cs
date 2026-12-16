@@ -587,6 +587,10 @@ public sealed class MainMenuController : MonoBehaviour
         {
             _backdrop.Recolor(lounge.Palette);
         }
+        else
+        {
+            ApplyLoungeToScene(lounge.Palette);
+        }
 
         if (_preview != null)
         {
@@ -603,6 +607,30 @@ public sealed class MainMenuController : MonoBehaviour
             for (int i = 0; i < _loungeCards.Length; i++)
             {
                 _loungeCards[i].SetSelected(i == _lounge);
+            }
+        }
+    }
+
+    /// <summary>Красит существующую сцену (MainCamera и BarLounge_Start) под заведение.</summary>
+    private static void ApplyLoungeToScene(MenuPalette palette)
+    {
+        Camera mainCamera = Camera.main;
+        if (mainCamera != null)
+        {
+            mainCamera.backgroundColor = Color.Lerp(palette.wall, Color.black, 0.45f);
+        }
+
+        GameObject room = GameObject.Find("BarLounge_Start");
+        if (room == null)
+        {
+            return;
+        }
+
+        foreach (Light light in room.GetComponentsInChildren<Light>(true))
+        {
+            if (light.type == LightType.Directional)
+            {
+                light.color = palette.lamp;
             }
         }
     }
