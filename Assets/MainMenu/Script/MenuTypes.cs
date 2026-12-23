@@ -89,22 +89,22 @@ public sealed class LoungeInfo
     }
 }
 
-/// <summary>Пресет внешности персонажа: цвет формы и цвет фартука.</summary>
+/// <summary>Персонаж на выбор: префаб из Resources/Guests и два цвета карточки.</summary>
 public sealed class CharacterPreset
 {
     public string Name;
     public string Description;
-    public Color Uniform;
-    public Color Apron;
-    public Color Skin;
+    public string Prefab;
+    public Color Primary;
+    public Color Secondary;
 
-    public CharacterPreset(string name, string description, Color uniform, Color apron, Color skin)
+    public CharacterPreset(string name, string description, string prefab, Color primary, Color secondary)
     {
         Name = name;
         Description = description;
-        Uniform = uniform;
-        Apron = apron;
-        Skin = skin;
+        Prefab = prefab;
+        Primary = primary;
+        Secondary = secondary;
     }
 }
 
@@ -205,24 +205,16 @@ public static class MenuCatalog
 
     public static readonly CharacterPreset[] Characters =
     {
-        new CharacterPreset(
-            "Классика",
-            "Чёрная футболка, тёмный фартук — универсально для любого зала.",
-            new Color(0.16f, 0.17f, 0.19f),
-            new Color(0.32f, 0.26f, 0.20f),
-            new Color(0.85f, 0.68f, 0.54f)),
-        new CharacterPreset(
-            "Лофт",
-            "Светлая рубашка и оливковый фартук — под белый кирпич и зелень.",
-            new Color(0.80f, 0.78f, 0.72f),
-            new Color(0.34f, 0.44f, 0.22f),
-            new Color(0.78f, 0.60f, 0.46f)),
-        new CharacterPreset(
-            "Бар",
-            "Бордовая рубашка и угольный фартук — для тёмных залов с баром.",
-            new Color(0.44f, 0.15f, 0.18f),
-            new Color(0.14f, 0.14f, 0.16f),
-            new Color(0.90f, 0.74f, 0.60f))
+        new CharacterPreset("Алекс", "Тёмная футболка и джинсы — спокойный образ для любого зала.", "Character01", new Color(0.16f, 0.18f, 0.22f), new Color(0.30f, 0.34f, 0.42f)),
+        new CharacterPreset("Мия", "Светлый верх и тёплые тона — хорошо смотрится у светлой стойки.", "Character02", new Color(0.82f, 0.74f, 0.62f), new Color(0.52f, 0.36f, 0.26f)),
+        new CharacterPreset("Кай", "Яркая одежда и спортивный силуэт — для оживлённого зала.", "Character03", new Color(0.24f, 0.50f, 0.62f), new Color(0.16f, 0.22f, 0.28f)),
+        //new CharacterPreset("Нора", "Пастельные цвета и аккуратный силуэт — подходит под лаунж.", "Character04", new Color(0.68f, 0.48f, 0.56f), new Color(0.90f, 0.84f, 0.80f)),
+        new CharacterPreset("Тим", "Классический комплект в нейтральных тонах.", "Character05", new Color(0.34f, 0.36f, 0.30f), new Color(0.72f, 0.68f, 0.58f)),
+        new CharacterPreset("Зара", "Тёплый образ с заметной деталью в одежде.", "Character06", new Color(0.76f, 0.44f, 0.22f), new Color(0.24f, 0.18f, 0.16f)),
+        new CharacterPreset("Лео", "Тёмный верх и контрастные акценты — образ из бара.", "Character07", new Color(0.18f, 0.17f, 0.20f), new Color(0.62f, 0.24f, 0.22f)),
+        new CharacterPreset("Ирис", "Светлая одежда и холодные оттенки.", "Character08", new Color(0.74f, 0.80f, 0.88f), new Color(0.28f, 0.40f, 0.56f)),
+        new CharacterPreset("Ян", "Сдержанный серый образ без лишних деталей.", "Character09", new Color(0.44f, 0.44f, 0.46f), new Color(0.20f, 0.20f, 0.22f)),
+        new CharacterPreset("Ева", "Насыщенный цвет и лёгкий силуэт — для вечерней смены.", "Character10", new Color(0.52f, 0.28f, 0.52f), new Color(0.86f, 0.76f, 0.86f))
     };
 
     public static ModeInfo Mode(GameMode mode)

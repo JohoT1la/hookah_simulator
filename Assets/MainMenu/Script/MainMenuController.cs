@@ -34,6 +34,9 @@ public sealed class MainMenuController : MonoBehaviour
     private MenuButtonView[] _modeCards;
     private MenuButtonView[] _loungeCards;
     private MenuButtonView[] _presetCards;
+    private TextMeshProUGUI[] _presetNames;
+    private Image[] _presetSwatches;
+    private Image[] _presetAprons;
     private TMP_InputField _nameField;
     private TextMeshProUGUI _presetDescription;
     private TextMeshProUGUI _summary;
@@ -221,9 +224,31 @@ public sealed class MainMenuController : MonoBehaviour
         _summary = Find<TextMeshProUGUI>("Screens/ScreenCharacter/Panel/Summary/Text");
 
         _presetCards = new MenuButtonView[MenuCatalog.Characters.Length];
+        _presetNames = new TextMeshProUGUI[_presetCards.Length];
+        _presetSwatches = new Image[_presetCards.Length];
+        _presetAprons = new Image[_presetCards.Length];
         for (int i = 0; i < _presetCards.Length; i++)
         {
-            _presetCards[i] = Find<MenuButtonView>("Screens/ScreenCharacter/Panel/Preset" + i);
+            string card = "Screens/ScreenCharacter/Panel/Preset" + i;
+            _presetCards[i] = Find<MenuButtonView>(card);
+            _presetNames[i] = Find<TextMeshProUGUI>(card + "/Name");
+            _presetSwatches[i] = Find<Image>(card + "/Swatch");
+            _presetAprons[i] = Find<Image>(card + "/Apron");
+            CharacterPreset preset = MenuCatalog.Characters[i];
+            if (_presetNames[i] != null)
+            {
+                _presetNames[i].text = preset.Name;
+            }
+
+            if (_presetSwatches[i] != null)
+            {
+                _presetSwatches[i].color = preset.Primary;
+            }
+
+            if (_presetAprons[i] != null)
+            {
+                _presetAprons[i].color = preset.Secondary;
+            }
         }
 
         for (int i = 0; i < _settingsPanels.Length; i++)
@@ -416,10 +441,19 @@ public sealed class MainMenuController : MonoBehaviour
             _presetCards[i].SetSelected(i == _appearance);
         }
 
+        CharacterPreset preset = MenuCatalog.Characters[_appearance];
         if (_presetDescription != null)
         {
-            _presetDescription.text = MenuCatalog.Characters[_appearance].Description;
+            _presetDescription.text = preset.Description;
         }
+
+        MenuGuests.SetBartender(preset.Prefab);
+        if (_current == MenuScreen.Character)
+        {
+            MenuCharacterPreview.Show(preset.Prefab);
+        }
+
+        RefreshCharacterSummary();
     }
 
     private void RefreshCharacterSummary()
@@ -432,7 +466,7 @@ public sealed class MainMenuController : MonoBehaviour
         LoungeInfo lounge = MenuCatalog.Lounges[_lounge];
         _summary.text = "<color=#9A968F>Режим</color>   " + MenuCatalog.ModeTitle(_mode) +
                         "\n<color=#9A968F>Заведение</color>   " + lounge.Name +
-                        "\n<color=#9A968F>Внешность</color>   " + MenuCatalog.Characters[_appearance].Name;
+                        "\n<color=#9A968F>Персонаж</color>   " + MenuCatalog.Characters[_appearance].Name;
     }
 
     // ---------------------------------------------------------------- настройки
@@ -816,6 +850,15 @@ public sealed class MainMenuController : MonoBehaviour
         else if (screen == MenuScreen.Settings)
         {
             ShowSettingsTab(0);
+        }
+
+        if (screen == MenuScreen.Character)
+        {
+            MenuCharacterPreview.Show(MenuCatalog.Characters[_appearance].Prefab);
+        }
+        else
+        {
+            MenuCharacterPreview.Hide();
         }
 
         if (!instant && _groups.TryGetValue(screen, out CanvasGroup target))

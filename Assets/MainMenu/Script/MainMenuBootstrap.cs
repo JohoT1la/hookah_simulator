@@ -34,6 +34,8 @@ public sealed class MainMenuBootstrap : MonoBehaviour
         GameObject menuObject = new GameObject("MainMenu");
         MainMenuController controller = menuObject.AddComponent<MainMenuController>();
         controller.Initialize();
+
+        MenuGuests.Populate();
     }
 
     private static void EnsureEventSystem()
